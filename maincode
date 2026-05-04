@@ -1,0 +1,153 @@
+#include <Servo.h>
+#include <IRremote.h>
+
+
+#define RECV_PIN 8
+#define SERVO_PIN 7
+
+Servo myServo;
+
+#define BTN_FORWARD  0xE718FF00 //2
+#define BTN_BACKWARD 0xAD52FF00//8
+#define BTN_STOP     0xE31CFF00 //5
+
+#define BTN_LEFT     0xF708FF00 //4
+#define BTN_RIGHT    0xA55AFF00 //6
+#define BTN_SERVOSTOP 0xA15EFF00 // 3
+
+
+#define IN1 2
+#define IN2 3
+#define IN3 4
+#define IN4 5
+
+#define IN1_2 9
+#define IN2_2 10
+#define IN3_2 11
+#define IN4_2 12
+
+int stepDelay = 15;
+
+
+int steps[4][4] = {
+  {1,0,0,0},
+  {0,1,0,0},
+  {0,0,1,0},
+  {0,0,0,1}
+};
+
+int currentStep = 0;
+int currentStep2 = 0;
+int direction = 0;
+int direction2 = 0;
+
+void setup() {
+  Serial.begin(9600);
+  IrReceiver.begin(RECV_PIN, ENABLE_LED_FEEDBACK);
+
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  pinMode(IN1_2, OUTPUT);
+  pinMode(IN2_2, OUTPUT);
+  pinMode(IN3_2, OUTPUT);
+  pinMode(IN4_2, OUTPUT);
+
+  myServo.attach(SERVO_PIN, 500, 2500);
+}
+
+void stepMotor() {
+
+  digitalWrite(IN1, steps[currentStep][0]);
+  digitalWrite(IN2, steps[currentStep][1]);
+  digitalWrite(IN3, steps[currentStep][2]);
+  digitalWrite(IN4, steps[currentStep][3]);
+
+  if (direction == 1) {
+    currentStep++;
+    if (currentStep > 3) currentStep = 0;
+  }
+
+  if (direction == -1) {
+    currentStep--;
+    if (currentStep < 0) currentStep = 3;
+  }
+}
+
+void stepMotor2() {
+
+  digitalWrite(IN1_2, steps[currentStep2][0]);
+  digitalWrite(IN2_2, steps[currentStep2][1]);
+  digitalWrite(IN3_2, steps[currentStep2][2]);
+  digitalWrite(IN4_2, steps[currentStep2][3]);
+
+  if (direction2 == 1) {
+    currentStep2++;
+    if (currentStep2 > 3) currentStep2 = 0;
+  }
+
+  if (direction2 == -1) {
+    currentStep2--;
+    if (currentStep2 < 0) currentStep2 = 3;
+  }
+}
+
+void stopMotor() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+  digitalWrite(IN1_2, LOW);
+  digitalWrite(IN2_2, LOW);
+  digitalWrite(IN3_2, LOW);
+  digitalWrite(IN4_2, LOW);
+}
+
+void loop() {
+
+  if (IrReceiver.decode()) {
+    unsigned long code = IrReceiver.decodedIRData.decodedRawData;
+    Serial.println(code, HEX);
+
+    if (code == BTN_FORWARD) {
+    direction = 1;
+    direction2 = -1;
+    }
+
+    if (code == BTN_BACKWARD){ 
+      direction = -1;
+      direction2 = 1;
+    }
+    if (code == BTN_STOP) {
+      direction = 0;
+      direction2 = 0;
+      stopMotor();
+    }
+
+    if (code == BTN_LEFT) {
+      myServo.write(70);
+    }
+
+    if (code == BTN_RIGHT) {
+      myServo.write(110);
+    }
+
+    if (code == BTN_SERVOSTOP) {
+      myServo.write(90);
+    }
+
+    IrReceiver.resume();
+  }
+
+  if (direction != 0) {
+    stepMotor();
+    delay(stepDelay);
+  }
+
+  if (direction2 != 0) {
+    stepMotor2();
+    delay(stepDelay);
+  }
+}
